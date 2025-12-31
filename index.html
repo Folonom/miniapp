@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Новогоднее Предсказание</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f2027;
+            --bg-gradient: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);
+            --text-color: #ffffff;
+            --accent-color: #ff4757;
+            --snow-color: rgba(255, 255, 255, 0.8);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* Анимация снега */
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: var(--snow-color);
+            font-size: 1em;
+            animation: fall linear infinite;
+            z-index: 1;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(105vh); }
+        }
+
+        .container {
+            z-index: 10;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            backdrop-filter: blur(5px);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        .emoji-box {
+            font-size: 80px;
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin: 20px 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .emoji-box:active {
+            transform: scale(0.9);
+        }
+
+        .emoji-box.shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(10deg); }
+            50% { transform: rotate(0deg); }
+            75% { transform: rotate(-10deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .prediction {
+            font-size: 18px;
+            font-weight: 500;
+            min-height: 60px;
+            margin-top: 15px;
+            opacity: 0;
+            transition: opacity 0.5s;
+            color: #ffeaa7;
+        }
+
+        .prediction.show {
+            opacity: 1;
+        }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+            transition: transform 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🎄 Твой прогноз 🎄</h1>
+        <p>Нажми на подарок, чтобы узнать, что тебя ждет в Новом году!</p>
+        
+        <div class="emoji-box" id="giftBox">🎁</div>
+        
+        <div class="prediction" id="predictionText"></div>
+        
+        <button class="btn" id="mainBtn" style="display: none;">Поделиться радостью</button>
+    </div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Раскрываем на весь экран
+
+        // Список предсказаний
+        const predictions = [
+            "✨ Тебя ждет год невероятных путешествий!",
+            "💰 Финансовый успех уже стучится в твою дверь.",
+            "❤️ Ты встретишь человека, который изменит всё.",
+            "🚀 Твой старый проект внезапно выстрелит!",
+            "🧘‍♂️ Ты обретешь гармонию и спокойствие.",
+            "🏡 Уют и тепло наполнят твой дом.",
+            "🎉 Тебя ждет грандиозная вечеринка!",
+            "🚗 Твоя мечта об автомобиле станет реальностью.",
+            "📚 Ты освоишь новый навык, который принесет доход.",
+            "🍀 Удача будет преследовать тебя весь год!"
+        ];
+
+        const giftBox = document.getElementById('giftBox');
+        const predictionText = document.getElementById('predictionText');
+        const mainBtn = document.getElementById('mainBtn');
+
+        // Создаем снежинки
+        function createSnow() {
+            const snow = document.createElement('div');
+            snow.classList.add('snowflake');
+            snow.innerHTML = '❄';
+            snow.style.left = Math.random() * 100 + 'vw';
+            snow.style.animationDuration = Math.random() * 3 + 2 + 's';
+            snow.style.opacity = Math.random();
+            snow.style.fontSize = Math.random() * 10 + 10 + 'px';
+            
+            document.body.appendChild(snow);
+            
+            setTimeout(() => {
+                snow.remove();
+            }, 5000);
+        }
+
+        setInterval(createSnow, 100);
+
+        let isOpened = false;
+
+        giftBox.addEventListener('click', () => {
+            if (isOpened) {
+                // Сброс, если хочется открыть еще раз (опционально)
+                giftBox.innerHTML = '🎁';
+                predictionText.classList.remove('show');
+                predictionText.textContent = '';
+                mainBtn.style.display = 'none';
+                isOpened = false;
+                return;
+            }
+
+            // Анимация тряски
+            giftBox.classList.add('shake');
+            
+            // Вибрация (Haptic Feedback)
+            tg.HapticFeedback.impactOccurred('medium');
+
+            setTimeout(() => {
+                giftBox.classList.remove('shake');
+                giftBox.innerHTML = '🎇'; // Фейерверк или открытая коробка
+                
+                // Выбор случайного предсказания
+                const randomPred = predictions[Math.floor(Math.random() * predictions.length)];
+                predictionText.textContent = randomPred;
+                predictionText.classList.add('show');
+                
+                // Успешная вибрация
+                tg.HapticFeedback.notificationOccurred('success');
+
+                mainBtn.style.display = 'inline-block';
+                isOpened = true;
+            }, 500);
+        });
+
+        mainBtn.addEventListener('click', () => {
+            // Закрываем приложение (или можно сделать отправку сообщения боту)
+            tg.close();
+        });
+
+        // Настройка цветов темы (опционально подстраиваемся под тему Telegram, но у нас свой дизайн)
+        // tg.setHeaderColor('#0f2027'); 
+    </script>
+</body>
+</html>
